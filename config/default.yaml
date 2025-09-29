@@ -1,0 +1,73 @@
+data:
+  root: "data"                # 项目相对路径或绝对路径
+  datasets: ["bladder","CVC-ClinicDB","ISIC2018","Kvasir-SEG","Kvasir-sessile"]
+  img_size: [512, 512]
+
+# GPU资源管理配置
+min_gpu_memory_gb: 8          # 每个GPU最少需要的显存(GB)
+max_gpu_utilization: 80       # GPU最大使用率阈值(%)
+
+model:
+  in_channels: 3
+  num_classes: 1
+  base_c: 64  # 保持原始模型容量以确保训练精度
+  bilinear: true
+  norm: "gn"  # 使用GroupNorm，通常比BatchNorm更稳定且计算效率更高
+
+train:
+  epochs: 100
+  batch_size: 8  # 增加batch_size提高GPU利用率
+  lr: 0.0001
+  use_amp: true  # 启用混合精度训练
+  log_every: 50
+  num_workers: 8  # 增加数据加载worker数量
+  prefetch_factor: 4  # 预取因子
+  persistent_workers: true  # 持久化worker
+  
+  # 梯度累积配置
+  use_gradient_accumulation: true  # 启用梯度累积
+  gradient_accumulation_steps: 4  # 累积4步，有效batch_size=32
+  
+  # 高级优化配置
+  optimizer_type: "adamw"  # 使用AdamW优化器
+  weight_decay: 0.0001
+  use_early_stopping: true
+  early_stopping_patience: 10
+  early_stopping_min_delta: 0.001
+  
+  # 学习率调度
+  use_warmup_scheduler: true
+  warmup_epochs: 5
+  min_lr: 0.000001
+  
+  # 模型优化
+  use_model_ema: true  # 使用指数移动平均
+  ema_decay: 0.9999
+  compile_model: true  # 启用模型编译（PyTorch 2.0+）
+  # scheduler: null   # or {step_size:10, gamma:0.1}
+  scheduler: # 可选
+    step_size: 15
+    gamma: 0.1
+
+loss:
+  type: "dice_bce"
+  alpha: 1.0
+  dice_smooth: 1.0
+  pos_weight: null
+
+out_dir: "checkpoints"
+device: "cuda"
+
+# GPU memory management
+min_gpu_memory_gb: 8  # Minimum free GPU memory required (GB)
+
+# Multi-GPU configuration
+multi_gpu:
+  enabled: true
+  device_ids: [0, 1]  # List of GPU IDs to use
+
+# Single-GPU configuration (fallback)
+single_gpu:
+  device_id: 0  # Default GPU ID for single-GPU training
+
+### 要检查一下关于使用的GPU问题
